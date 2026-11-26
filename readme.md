@@ -87,7 +87,7 @@ flight_router_planner/
 
 ### Konfigurasi Awal
 - **Tanpa File `.env`:** Tidak membutuhkan pengaturan variabel lingkungan maupun database eksternal.
-- **Dataset Bawaan:** Saat program dijalankan, layar terminal dibersihkan satu kali dan sistem otomatis memuat **9 bandara awal** (`JKT`, `SUB`, `DPS`, `UPG`, `KNO`, `SIN`, `KUL`, `BKK`, `TYO`) beserta koneksi penerbangan dasarnya di memori.
+- **Dataset Bawaan:** Saat program dijalankan, layar terminal dibersihkan satu kali dan sistem otomatis memuat **9 bandara awal** (`CGK`, `SUB`, `DPS`, `UPG`, `KNO`, `SIN`, `KUL`, `BKK`, `HND`) beserta koneksi penerbangan dasarnya di memori.
 
 ### Alur Kerja Menu CLI
 ```text
@@ -110,8 +110,8 @@ Pilih menu (0-7):
 - **Menu `2`:** Menambahkan bandara baru dengan kode IATA **3 huruf unik** (contoh: `LAX`), nama bandara, dan kota.
 - **Menu `3`:** Memperbarui nama bandara dan kota berdasarkan kode IATA yang terdaftar.
 - **Menu `4`:** Menambahkan rute penerbangan baru dengan 2 pilihan format:
-  - **1 rute langsung:** ketik `TYO, LAX` atau `TYO -> LAX`.
-  - **Rute berantai (multi-transit):** ketik `JKT -> SIN -> TYO -> LAX` (atau pisahkan dengan koma).
+  - **1 rute langsung:** ketik `HND, LAX` atau `HND -> LAX`.
+  - **Rute berantai (multi-transit):** ketik `CGK -> SIN -> HND -> LAX` (atau pisahkan dengan koma).
 - **Menu `5`:** Mencari **1 rute dengan transit paling sedikit** menggunakan algoritma **BFS**.
 - **Menu `6`:** Menampilkan **seluruh alternatif rute** beserta jumlah transitnya menggunakan algoritma **DFS**.
 - **Menu `7`:** Menampilkan riwayat pencarian rute selama sesi aktif.
@@ -122,15 +122,15 @@ Pilih menu (0-7):
 --- TAMBAH HUBUNGAN PENERBANGAN ---
 Format 1 rute   : CGK, SIN
 Format transit  : (pisahkan dengan -> atau koma)
-Masukkan Rute Penerbangan: JKT -> SIN -> TYO -> LAX
+Masukkan Rute Penerbangan: CGK -> SIN -> HND -> LAX
 
 [Berhasil] Rangkaian rute berantai berhasil ditambahkan!
-  Jalur Utama   : JKT -> SIN -> TYO -> LAX
-  Jumlah Transit: 2 transit (via SIN, TYO)
+  Jalur Utama   : CGK -> SIN -> HND -> LAX
+  Jumlah Transit: 2 transit (via SIN, HND)
   Detail Segmen (Edge Graph):
-    1. JKT -> SIN
-    2. SIN -> TYO
-    3. TYO -> LAX
+    1. CGK -> SIN
+    2. SIN -> HND
+    3. HND -> LAX
 
 Tekan [Enter] untuk kembali ke menu utama...
 ```
