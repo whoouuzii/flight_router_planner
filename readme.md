@@ -17,11 +17,11 @@ Simulasi Pencarian Rute Penerbangan Antarbandara Berbasis Struktur Data & Algori
 **Flight Route Planner** adalah aplikasi berbasis *Command Line Interface* (CLI) yang dibangun menggunakan Python untuk mensimulasikan perencanaan dan pencarian rute penerbangan antarbandara. Program ini memodelkan jaringan penerbangan sebagai **Unweighted Directed Graph** dan mengimplementasikan struktur data secara mandiri tanpa bergantung pada *library* struktur data siap pakai.
 
 ### Fitur Utama
-* **Manajemen Data Bandara:** Menampilkan daftar bandara beserta koneksi langsungnya, menambah bandara baru dengan validasi kode IATA 3 huruf, serta memperbarui informasi bandara.
-* **Manajemen Rute Penerbangan:** Menambahkan hubungan penerbangan langsung berarah (*directed edge*) antarbandara.
-* **Pencarian Rute Minimum Transit (BFS):** Menemukan jalur penerbangan dengan jumlah transit paling sedikit menggunakan *Breadth-First Search* dan struktur *Queue*.
-* **Pencarian Alternatif Rute (DFS):** Menampilkan berbagai variasi jalur yang mungkin ditempuh menggunakan *Depth-First Search* dan struktur *Stack*.
-* **Riwayat Pencarian Otomatis:** Mencatat seluruh aktivitas pencarian rute ke dalam *Single Linked List*.
+- **Manajemen Data Bandara:** Menampilkan daftar bandara beserta koneksi langsungnya, menambah bandara baru dengan validasi kode IATA 3 huruf, serta memperbarui informasi bandara.
+- **Manajemen Rute Penerbangan:** Menambahkan hubungan penerbangan langsung berarah (*directed edge*) maupun rangkaian rute berantai (*multi-transit*) sekaligus.
+- **Pencarian Rute Minimum Transit (BFS):** Menemukan jalur penerbangan dengan jumlah transit paling sedikit menggunakan *Breadth-First Search* dan struktur *Queue*.
+- **Pencarian Alternatif Rute (DFS):** Menampilkan berbagai variasi jalur yang mungkin ditempuh menggunakan *Depth-First Search* dan struktur *Stack*.
+- **Riwayat Pencarian Otomatis:** Mencatat seluruh aktivitas pencarian rute ke dalam *Single Linked List*.
 
 ---
 
@@ -56,3 +56,81 @@ flight_router_planner/
 │   └── stack.py             # Implementasi Stack manual berbasis Node
 ├── .gitignore               # Mengabaikan file cache Python (__pycache__)
 └── README.md                # Dokumentasi proyek
+```
+
+---
+
+## Prasyarat & Instalasi
+
+### Dependensi & Lingkungan
+- **Runtime:** Python 3.8 atau lebih baru (diuji pada Python 3.11 / 3.13).
+- **Sistem Operasi:** Windows, Linux, atau macOS.
+- **Dependensi Eksternal:** Tidak ada (`0 third-party packages`), hanya menggunakan *Python Standard Library* (`os`).
+- **Alat Tambahan:** Git (opsional, untuk mengunduh repositori via terminal).
+
+### Langkah Instalasi
+1. **Clone repositori** ke perangkat lokal:
+   ```bash
+   git clone [https://github.com/whoouuzii/flight_router_planner.git](https://github.com/whoouuzii/flight_router_planner.git)
+   cd flight_router_planner
+   ```
+   *(Alternatif tanpa Git: klik tombol **Code** pada halaman repositori ini, pilih **Download ZIP**, ekstrak berkasnya, lalu buka folder hasil ekstraksi di terminal).*
+
+2. **Pastikan Python terpasang** dan jalankan program utama:
+   ```bash
+   python main.py
+   ```
+
+---
+
+## Konfigurasi & Cara Penggunaan
+
+### Konfigurasi Awal
+- **Tanpa File `.env`:** Tidak membutuhkan pengaturan variabel lingkungan maupun database eksternal.
+- **Dataset Bawaan:** Saat program dijalankan, layar terminal dibersihkan satu kali dan sistem otomatis memuat **9 bandara awal** (`JKT`, `SUB`, `DPS`, `UPG`, `KNO`, `SIN`, `KUL`, `BKK`, `TYO`) beserta koneksi penerbangan dasarnya di memori.
+
+### Alur Kerja Menu CLI
+```text
+==============================================
+      FLIGHT ROUTE PLANNER (PYTHON CLI)
+==============================================
+1. Tampilkan Daftar Bandara & Koneksi
+2. Tambah Bandara Baru
+3. Ubah Data Bandara
+4. Tambah Hubungan Penerbangan Langsung
+5. Cari Rute Transit Terpendek (BFS)
+6. Cari Alternatif Rute Penerbangan (DFS)
+7. Lihat Riwayat Pencarian (Linked List)
+0. Keluar
+==============================================
+Pilih menu (0-7):
+```
+
+- **Menu `1`:** Menampilkan seluruh bandara beserta daftar penerbangan langsungnya.
+- **Menu `2`:** Menambahkan bandara baru dengan kode IATA **3 huruf unik** (contoh: `LAX`), nama bandara, dan kota.
+- **Menu `3`:** Memperbarui nama bandara dan kota berdasarkan kode IATA yang terdaftar.
+- **Menu `4`:** Menambahkan rute penerbangan baru dengan 2 pilihan format:
+  - **1 rute langsung:** ketik `TYO, LAX` atau `TYO -> LAX`.
+  - **Rute berantai (multi-transit):** ketik `JKT -> SIN -> TYO -> LAX` (atau pisahkan dengan koma).
+- **Menu `5`:** Mencari **1 rute dengan transit paling sedikit** menggunakan algoritma **BFS**.
+- **Menu `6`:** Menampilkan **seluruh alternatif rute** beserta jumlah transitnya menggunakan algoritma **DFS**.
+- **Menu `7`:** Menampilkan riwayat pencarian rute selama sesi aktif.
+- **Menu `0`:** Keluar dari program *(data tambahan selama sesi berlangsung bersifat sementara di memori)*.
+
+### Contoh Demo di Terminal
+```text
+--- TAMBAH HUBUNGAN PENERBANGAN ---
+Format 1 rute   : CGK, SIN
+Format transit  : (pisahkan dengan -> atau koma)
+Masukkan Rute Penerbangan: JKT -> SIN -> TYO -> LAX
+
+[Berhasil] Rangkaian rute berantai berhasil ditambahkan!
+  Jalur Utama   : JKT -> SIN -> TYO -> LAX
+  Jumlah Transit: 2 transit (via SIN, TYO)
+  Detail Segmen (Edge Graph):
+    1. JKT -> SIN
+    2. SIN -> TYO
+    3. TYO -> LAX
+
+Tekan [Enter] untuk kembali ke menu utama...
+```
