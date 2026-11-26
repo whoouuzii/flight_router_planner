@@ -3,21 +3,21 @@ from services.flight_service import FlightPlannerService
 
 
 def clear_screen():
-    # Membersihkan layar terminal agar tampilan tetap rapi.
+    # Membersihkan layar terminal saat pertama kali program dijalankan.
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
 def pause_menu():
-    # Menahan tampilan hasil hingga pengguna menekan Enter.
+    # Menahan tampilan hasil hingga menekan Enter.
     input("\nTekan [Enter] untuk kembali ke menu utama...")
 
 
 def main():
+    clear_screen()  # hanya dijalankan saat awal program mulai
     service = FlightPlannerService()
 
     while True:
-        clear_screen()
-        print("==============================================")
+        print("\n==============================================")
         print("      FLIGHT ROUTE PLANNER (PYTHON CLI)")
         print("==============================================")
         print("1. Tampilkan Daftar Bandara & Koneksi")
@@ -70,10 +70,13 @@ def main():
 
         elif pilihan == "4":
             print("\n--- TAMBAH HUBUNGAN PENERBANGAN ---")
-            origin = input("Masukkan Kode Bandara Asal: ").strip()
-            dest = input("Masukkan Kode Bandara Tujuan: ").strip()
-            _, msg = service.add_direct_flight(origin, dest)
-            print(f"[Info] {msg}")
+            print("Format 1 rute\t: CGK, SIN")
+            print("Format transit\t: (pisahkan dengan -> atau koma)")
+            route_input = input("Masukkan Rute Penerbangan: ").strip()
+            logs = service.add_chained_flights(route_input)
+            print()
+            for log in logs:
+                print(log)
             pause_menu()
 
         elif pilihan == "5":
