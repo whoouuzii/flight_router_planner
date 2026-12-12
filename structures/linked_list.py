@@ -1,35 +1,38 @@
-class HistoryNode:
-    def __init__(self, origin, destination, method, route_result):
-        self.origin = origin
-        self.destination = destination
-        self.method = method
-        self.route_result = route_result
-        self.next = None
+def create_history_list():
+    # Membuat Single linked List kosong untuk mentimpan riwayat pencarian.
+    return {"head": None}
 
+def add_history_record(history_list, algorithm, origin, destination, routes_found):
+    # Menambahkan catatan pencarian baru ke ujung Single Linked List.
+    if not routes_found:
+        result_str = "Rute tidak ditemukan"
+    elif algorithm == "BFS":
+        transit = max(0, len(routes_found) - 2)
+        result_str = f"{' -> '. join(routes_found)} ({transit} transit)"
+    else:
+        result_str = f"Ditemukan {len(routes_found)} alternate route"
 
-class SearchHistory:
-    def __init__(self):
-        self.head = None
+    record_text = f"[{algorithm} {origin} -> {destination} | Hasil: {result_str}]"
+    new_node = {"data": record_text, "next": None}
 
-    def append(self, origin, destination, method, route_result):
-        new_node = HistoryNode(origin, destination, method, route_result)
-        if not self.head:
-            self.head = new_node
-            return
-        current = self.head
-        while current.next:
-            current = current.next
-        current.next = new_node
-
-    def display(self):
-        if not self.head:
-            print("\n[Info] Belum ada riwayat pencarian rute.")
-            return
-        print("\n=== RIWAYAT PENCARIAN RUTE ===")
-        current = self.head
-        nomor = 1
-        while current:
-            rute_str = " -> ".join(current.route_result) if current.route_result else "Tidak ditemukan"
-            print(f"{nomor}. [{current.method}] {current.origin} ke {current.destination} | Hasil: {rute_str}")
-            current = current.next
-            nomor += 1
+    if history_list["head"] is None:
+        history_list["head"] = new_node
+    else:
+        curr = history_list["head"]
+        while curr["next"] is not None:
+            curr = curr["next"]
+        curr["next"] = new_node
+    
+def display_history(history_list):
+    # Menelusuri dan menampilkan seluruh node pada Single Linked List.
+    if history_list["head"] is None:
+        print("\n[INFO] Belum ada riwayat pencarian pada sesi ini.")
+        return
+    
+    print("\n--- RIWAYAT PENCARIAN RUTE (SINGLE LINKED LIST) ---")
+    curr = history_list ["head"]
+    idx = 1
+    while curr is not None:
+        print(f"{idx}. {curr['data']}")
+        curr = curr["next"]
+        idx += 1

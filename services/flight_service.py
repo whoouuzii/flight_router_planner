@@ -1,128 +1,155 @@
-from models.airport_model import AirportRegistry
-from structures.graph import FlightGraph
-from structures.linked_list import SearchHistory
+from models.airport_model import (
+    create_airport_registry,
+    add_airport,
+    search_airport,
+)
+from structures.graph import (
+    create_graph,
+    add_vertex,
+    add_directed_edge,
+    bfs_shortest_transit,
+    dfs_all_routes,
+)
+from structures.linked_list import (
+    create_history_list,
+    add_history_record,
+)
 
 
-class FlightPlannerService:
-    def __init__(self):
-        self.registry = AirportRegistry()
-        self.graph = FlightGraph()
-        self.history = SearchHistory()
-        self._seed_initial_data()
+def init_planner_state():
+    """Menginisialisasi state aplikasi (registry, graph, history) dan dataset awal."""
+    state = {
+        "registry": create_airport_registry(),
+        "graph": create_graph(),
+        "history": create_history_list(),
+    }
+    seed_initial_data(state)
+    return state
 
-    def _seed_initial_data(self):
-        # Mengisi 9 data bandara dan rute contoh.
-        initial_airports = [
-            ("CGK", "Soekarno-Hatta International", "Jakarta"),
-            ("SUB", "Juanda International", "Surabaya"),
-            ("DPS", "Ngurah Rai International", "Denpasar"),
-            ("UPG", "Sultan Hasanuddin", "Makassar"),
-            ("KNO", "Kualanamu International", "Medan"),
-            ("SIN", "Changi International", "Singapura"),
-            ("KUL", "Kuala Lumpur International", "Kuala Lumpur"),
-            ("BKK", "Suvarnabhumi Airport", "Bangkok"),
-            ("HND", "Haneda International", "Tokyo"),
-        ]
-        for code, name, city in initial_airports:
-            self.register_airport(code, name, city)
 
-        initial_flights = [
-            ("CGK", "SUB"), ("CGK", "DPS"), ("CGK", "KNO"),
-            ("CGK", "SIN"), ("CGK", "KUL"),
-            ("SUB", "DPS"), ("SUB", "UPG"),
-            ("DPS", "UPG"), ("DPS", "SIN"),
-            ("KNO", "KUL"), ("KUL", "BKK"), ("KUL", "SIN"),
-            ("SIN", "BKK"), ("SIN", "HND"), ("BKK", "HND")
-        ]
-        for origin, dest in initial_flights:
-            self.add_direct_flight(origin, dest)
+def register_airport(state, code, name, city):
+    """Mendaftarkan bandara ke registry sekaligus menambahkannya sebagai vertex graf."""
+    success, msg = add_airport(state["registry"], code, name, city)
+    if success:
+        add_vertex(state["graph"], code.strip().upper())
+    return success, msg
 
-    def register_airport(self, code, name, city):
-        success, msg = self.registry.add_airport(code, name, city)
-        if success:
-            self.graph.add_vertex(code.upper().strip())
-        return success, msg
 
-    def add_direct_flight(self, origin, destination):
-        origin = origin.upper().strip()
-        destination = destination.upper().strip()
+def add_direct_flight(state, origin, destination):
+    """Menambahkan satu hubungan penerbangan langsung berarah."""
+    origin = origin.strip().upper()
+    destination = destination.strip().upper()
 
-        if not self.registry.search_airport(origin):
-            return False, f"Bandara asal '{origin}' tidak terdaftar."
-        if not self.registry.search_airport(destination):
-            return False, f"Bandara tujuan '{destination}' tidak terdaftar."
-        if origin == destination:
-            return False, "Bandara asal dan tujuan tidak boleh sama."
+    if not search_airport(state["registry"], origin):
+        return False, f"Bandara asal '{origin}' tidak terdaftar."
+    if not search_airport(state["registry"], destination):
+        return False, f"Bandara tujuan '{destination}' tidak terdaftar."
 
-        added = self.graph.add_flight(origin, destination)
-        if added:
-            return True, f"Rute langsung {origin} -> {destination} berhasil ditambahkan."
-        return False, "Gagal menambahkan rute."
+    return add_directed_edge(state["graph"], origin, destination)
 
-    def add_chained_flights(self, route_input):
-        # Menambahkan 1 rute langsung (A -> B) atau rangkaian rute berantai (A -> B -> C -> D) dengan tampilan output yang rapi dan informatif.
-        cleaned = route_input.replace("->", ",")
-        stops = [code.strip().upper() for code in cleaned.split(",") if code.strip()]
 
-        if len(stops) < 2:
-            return ["[Error] Masukkan minimal 2 kode bandara (contoh: CGK -> SIN atau CGK, SIN"]
+def add_chained_flights(state, route_input):
+    """
+    Menambahkan 1 rute langsung (CGK -> SIN) atau rangkaian rute berantai
+    sekaligus (CGK -> SIN -> HND -> LAX).
+    """
+    cleaned = route_input.replace("->", ",")
+    stops = [code.strip().upper() for code in cleaned.split(",") if code.strip()]
 
-        # Validasi semua kode bandara terdaftar sebelum diproses
-        for code in stops:
-            if not self.registry.search_airport(code):
-                return [f"[Error] Kode bandara '{code}' tidak terdaftar. Pastikan semua bandara sudah ditambahkan."]
+    if len(stops) < 2:
+        return ["[Error] Masukkan minimal 2 kode bandara (contoh: CGK -> SIN atau CGK -> SIN -> HND -> LAX)."]
 
-        # Cek duplikasi berurutan (misal CGK -> CGK)
-        for i in range(len(stops) - 1):
-            if stops[i] == stops[i + 1]:
-                return [f"[Error] Bandara asal dan tujuan pada segmen '{stops[i]} -> {stops[i+1]}' tidak boleh sama."]
+    for code in stops:
+        if not search_airport(state["registry"], code):
+            return [f"[Error] Kode bandara '{code}' tidak terdaftar. Pastikan semua bandara sudah ditambahkan."]
 
-        # Simpan setiap segmen penerbangan ke dalam Graph (Adjacency List)
-        for i in range(len(stops) - 1):
-            self.add_direct_flight(stops[i], stops[i + 1])
+    for i in range(len(stops) - 1):
+        if stops[i] == stops[i + 1]:
+            return [f"[Error] Bandara asal dan tujuan pada segmen '{stops[i]} -> {stops[i+1]}' tidak boleh sama."]
 
-        # Format tampilan berdasarkan jumlah bandara yang diinput
-        if len(stops) == 2:
-            return [f"[Berhasil] Rute langsung {stops[0]} -> {stops[1]} berhasil ditambahkan."]
+    for i in range(len(stops) - 1):
+        add_direct_flight(state, stops[i], stops[i + 1])
 
-        jalur_lengkap = " -> ".join(stops)
-        jumlah_transit = len(stops) - 2
-        titik_transit = ", ".join(stops[1:-1])
+    if len(stops) == 2:
+        return [f"[Berhasil] Rute langsung {stops[0]} -> {stops[1]} berhasil ditambahkan ke jaringan."]
 
-        output = [
-            f"[Berhasil] Rangkaian rute berantai berhasil ditambahkan!",
-            f"  Jalur Utama   : {jalur_lengkap}",
-            f"  Jumlah Transit: {jumlah_transit} transit (via {titik_transit})",
-            f"  Detail Segmen (Edge Graph):"
-        ]
-        for i in range(len(stops) - 1):
-            output.append(f"    {i + 1}. {stops[i]} -> {stops[i + 1]}")
+    jalur_lengkap = " -> ".join(stops)
+    jumlah_transit = len(stops) - 2
+    titik_transit = ", ".join(stops[1:-1])
 
-        return output
+    output = [
+        "[Berhasil] Rangkaian rute berantai berhasil ditambahkan!",
+        f"  Jalur Utama   : {jalur_lengkap}",
+        f"  Jumlah Transit: {jumlah_transit} transit (via {titik_transit})",
+        "  Detail Segmen (Edge Graph):",
+    ]
+    for i in range(len(stops) - 1):
+        output.append(f"    {i + 1}. {stops[i]} -> {stops[i + 1]}")
 
-    def find_minimum_transit_route(self, origin, destination):
-        origin = origin.upper().strip()
-        destination = destination.upper().strip()
+    return output
 
-        if not self.registry.search_airport(origin) or not self.registry.search_airport(destination):
-            return None, "Salah satu atau kedua kode bandara tidak terdaftar."
 
-        route = self.graph.bfs_route(origin, destination)
-        self.history.append(origin, destination, "BFS (Min Transit)", route)
-        if not route:
-            return None, f"Tidak ada jalur penerbangan dari {origin} ke {destination}."
-        return route, "Rute ditemukan."
+def find_minimum_transit_route(state, origin, destination):
+    """Menjalankan BFS dan mencatat hasilnya ke Single Linked List."""
+    origin = origin.strip().upper()
+    destination = destination.strip().upper()
 
-    def find_alternative_routes(self, origin, destination):
-        origin = origin.upper().strip()
-        destination = destination.upper().strip()
+    if not search_airport(state["registry"], origin):
+        return None, f"Bandara asal '{origin}' tidak terdaftar."
+    if not search_airport(state["registry"], destination):
+        return None, f"Bandara tujuan '{destination}' tidak terdaftar."
 
-        if not self.registry.search_airport(origin) or not self.registry.search_airport(destination):
-            return None, "Salah satu atau kedua kode bandara tidak terdaftar."
+    route = bfs_shortest_transit(state["graph"], origin, destination)
+    add_history_record(state["history"], "BFS", origin, destination, route)
 
-        routes = self.graph.dfs_routes(origin, destination)
-        first_route = routes[0] if routes else None
-        self.history.append(origin, destination, "DFS (Alternatif)", first_route)
-        if not routes:
-            return None, f"Tidak ada jalur penerbangan dari {origin} ke {destination}."
-        return routes, "Alternatif rute ditemukan."
+    if not route:
+        return None, f"Tidak ditemukan rute penerbangan dari {origin} ke {destination}."
+    return route, "Rute minimum transit ditemukan."
+
+
+def find_alternative_routes(state, origin, destination):
+    """Menjalankan DFS dan mencatat hasilnya ke Single Linked List."""
+    origin = origin.strip().upper()
+    destination = destination.strip().upper()
+
+    if not search_airport(state["registry"], origin):
+        return [], f"Bandara asal '{origin}' tidak terdaftar."
+    if not search_airport(state["registry"], destination):
+        return [], f"Bandara tujuan '{destination}' tidak terdaftar."
+
+    routes = dfs_all_routes(state["graph"], origin, destination)
+    add_history_record(state["history"], "DFS", origin, destination, routes)
+
+    if not routes:
+        return [], f"Tidak ditemukan alternatif rute dari {origin} ke {destination}."
+    return routes, f"Ditemukan {len(routes)} alternatif rute."
+
+
+def seed_initial_data(state):
+    """Mengisi 9 bandara awal dan rute penerbangan dasar ke dalam memori."""
+    initial_airports = [
+        ("CGK", "Soekarno-Hatta International", "Jakarta"),
+        ("SUB", "Juanda International", "Surabaya"),
+        ("DPS", "Ngurah Rai International", "Denpasar"),
+        ("UPG", "Sultan Hasanuddin", "Makassar"),
+        ("KNO", "Kualanamu International", "Medan"),
+        ("SIN", "Changi International", "Singapura"),
+        ("KUL", "Kuala Lumpur International", "Kuala Lumpur"),
+        ("BKK", "Suvarnabhumi Airport", "Bangkok"),
+        ("HND", "Haneda International", "Tokyo"),
+    ]
+    for code, name, city in initial_airports:
+        register_airport(state, code, name, city)
+
+    initial_flights = [
+        ("CGK", "SUB"), ("CGK", "DPS"), ("CGK", "KNO"),
+        ("CGK", "SIN"), ("CGK", "KUL"),
+        ("SUB", "DPS"), ("SUB", "UPG"),
+        ("DPS", "UPG"), ("DPS", "SIN"),
+        ("KNO", "KUL"),
+        ("SIN", "KUL"), ("SIN", "BKK"), ("SIN", "HND"),
+        ("KUL", "SIN"), ("KUL", "BKK"),
+        ("BKK", "HND"),
+    ]
+    for origin, dest in initial_flights:
+        add_direct_flight(state, origin, dest)

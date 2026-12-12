@@ -1,69 +1,81 @@
-from structures.queue import Queue
-from structures.stack import Stack
+from structures.queue import create_queue, enqueue, dequeue, is_queue_empty
+from structures.stack import create_stack, push, pop, is_stack_empty
 
+def create_graph():
+    # Membuat representasi Directed Graph berbasis Adjacency list (Dictionary).
+    return{}
 
-class FlightGraph:
-    def __init__(self):
-        # Adjacency list
-        self.adjacency_list = {}
+def add_vertex(graph, airport_code):
+    # Menambahkan simpul (vertex) bandara ke dalam graf jika beblum ada.
+    if airport_code not  in graph:
+        graph[airport_code] = []
+    
+def add_directed_edge(graph, origin, destination):
+    # Menambahkan alur penerbangan berarah (origin -> destination).
+    if origin not in graph or destination not in graph:
+        return False, "Bandara asal atau tujuan belum terdaftar di graf."
+    if origin == destination:
+        return False, "Bandara asal dan tujuan tidak boleh sama."
+    if destination in graph[origin]:
+        return False, f"Rute langsung {origin} -> {destination} sudah ada."
 
-    def add_vertex(self, airport_code):
-        if airport_code not in self.adjacency_list:
-            self.adjacency_list[airport_code] = []
+    graph[origin].append(destination)
+    return True, f"Rute langsung{origin} -> {destination} berhasil ditambahka"
 
-    def add_flight(self, origin, destination):
-        if origin not in self.adjacency_list or destination not in self.adjacency_list:
-            return False
-        if destination not in self.adjacency_list[origin]:
-            self.adjacency_list[origin].append(destination)
-        return True
+def get_neighbors(graph, airport_code):
+    # Mengembalikan daftar bandara tujuan langsung dari suatu bandara.
+    return graph.get(airport_code, [])
 
-    def get_neighbors(self, airport_code):
-        return self.adjacency_list.get(airport_code, [])
-
-    def bfs_route(self, origin, destination):
-        # Mencari rute dengan jumlah transit paling sedikit (BFS).
-        if origin == destination:
-            return [origin]
-
-        visited = set()
-        queue = Queue()
-
-        visited.add(origin)
-        queue.enqueue([origin])  # Menyimpan jalur yang sedang ditempuh
-
-        while not queue.is_empty():
-            current_path = queue.dequeue()
-            current_airport = current_path[-1]
-
-            for neighbor in self.get_neighbors(current_airport):
-                if neighbor == destination:
-                    return current_path + [neighbor]
-                if neighbor not in visited:
-                    visited.add(neighbor)
-                    queue.enqueue(current_path + [neighbor])
-
+def bfs_shortest_transit(graph, start, goal):
+    # Mencari rute dengan jumlah transit paling sedikit
+    # Menggunakan Breadth-First Search (BFS) dan struktur data Queue.
+    if start not in graph or goal not in graph:
         return None
+    if start == goal:
+        return [start]
 
-    def dfs_routes(self, origin, destination):
-        # Mencari alternatif rute menggunakan Stack (DFS iteratif).
-        if origin == destination:
-            return [[origin]]
+    queue = create_queue()
+    visited = set()
 
-        found_routes = []
-        stack = Stack()
-        # Simpan tuple: (bandara_saat_ini, jalur_sejauh_ini, set_visited_jalur_ini)
-        stack.push((origin, [origin], {origin}))
+    enqueue(queue, [start])
+    visited.add(start)
 
-        while not stack.is_empty():
-            current_airport, path, visited = stack.pop()
+    while not is_queue_empty(queue):
+        current_path = dequeue(queue)
+        current_airport = current_path[-1]
 
-            for neighbor in self.get_neighbors(current_airport):
-                if neighbor == destination:
-                    found_routes.append(path + [neighbor])
-                elif neighbor not in visited:
-                    new_visited = set(visited)
-                    new_visited.add(neighbor)
-                    stack.push((neighbor, path + [neighbor], new_visited))
+        if current_airport == goal:
+            return current_path
+        
+        for neighbor in get_neighbors(graph, current_airport):
+            if neighbor not in visited:
+                visited.add(neighbor)
+                enqueue(queue, current_path + [neighbor])
 
-        return found_routes
+    return None
+
+def dfs_all_routes(graph, start, goal):
+    # Mencari seluruh alternatif rute penerbangan
+    # Menggunakan Depth-First Search (DFS) iteratif dan struktur data Stack.
+    if start not in graph or goal not in graph:
+        return []
+    if start == goal:
+        return [[start]]
+
+    all_routes = []
+    stack = create_stack()
+    push(stack, (start, [start]))
+
+    while not is_stack_empty(stack):
+        current_airport, path = pop(stack)
+        
+        if current_airport == goal:
+            all_routes.append(path)
+            continue
+
+        # dibalik (reversed) agar urutan eksplorasi sesuai urutan daftar neighbors
+        for neighbor in reversed(get_neighbors(graph, current_airport)):
+            if neighbors not in path:
+                push(stack, (neighbor, path +[neighbor]))
+
+    return all_routes

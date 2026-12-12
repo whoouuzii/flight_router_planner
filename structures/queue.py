@@ -1,30 +1,29 @@
-class QueueNode:
-    def __init__(self, data):
-        self.data = data
-        self.next = None
+def create_queue():
+    # Membuat struktur data Queue (FIFO) kosong berbasis dictionary pointer.
+    return {"front": None, "rear": None}
 
 
-class Queue:
-    def __init__(self):
-        self.front = None
-        self.rear = None
+def is_queue_empty(queue):
+    return queue["front"] is None
 
-    def is_empty(self):
-        return self.front is None
 
-    def enqueue(self, data):
-        new_node = QueueNode(data)
-        if self.rear is None:
-            self.front = self.rear = new_node
-            return
-        self.rear.next = new_node
-        self.rear = new_node
+def enqueue(queue, item):
+    # Menambahkan elemen ke bagian belakang (rear) antrean.
+    new_node = {"data": item, "next": None}
+    if is_queue_empty(queue):
+        queue["front"] = new_node
+        queue["rear"] = new_node
+    else:
+        queue["rear"]["next"] = new_node
+        queue["rear"] = new_node
 
-    def dequeue(self):
-        if self.is_empty():
-            return None
-        temp = self.front
-        self.front = temp.next
-        if self.front is None:
-            self.rear = None
-        return temp.data
+
+def dequeue(queue):
+    #Mengambil dan menghapus elemen dari bagian depan (front) antrean.
+    if is_queue_empty(queue):
+        return None
+    removed_data = queue["front"]["data"]
+    queue["front"] = queue["front"]["next"]
+    if queue["front"] is None:
+        queue["rear"] = None
+    return removed_data
