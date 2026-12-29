@@ -75,7 +75,7 @@ def dfs_all_routes(graph, start, goal):
 
         # dibalik (reversed) agar urutan eksplorasi sesuai urutan daftar neighbors
         for neighbor in reversed(get_neighbors(graph, current_airport)):
-            if neighbors not in path:
+            if neighbor not in path:
                 push(stack, (neighbor, path +[neighbor]))
 
     return all_routes
